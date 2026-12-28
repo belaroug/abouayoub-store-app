@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">متجر أبو أيوب</string>
+    <string name="store_title">متجر أبو أيوب للتطبيقات</string>
+    <string name="store_subtitle">التطبيقات الرسمية الموثوقة</string>
+    <string name="action_install">تثبيت</string>
+    <string name="action_update">تحديث</string>
+    <string name="action_open">فتح</string>
+    <string name="downloading">جارٍ…</string>
+    <string name="download_started">بدأ تحميل %1$s…</string>
+    <string name="download_failed">فشل التحميل: %1$s</string>
+    <string name="connection_error">تعذر الاتصال بالمتجر: %1$s</string>
+    <string name="empty_store">لا توجد تطبيقات متاحة حالياً.</string>
+    <string name="retry">إعادة المحاولة</string>
+    <string name="open_failed">تعذر فتح التطبيق</string>
+    <string name="app_icon_desc">أيقونة التطبيق</string>
+    <string name="permission_title">صلاحية تثبيت التطبيقات</string>
+    <string name="permission_message">يحتاج متجر أبو أيوب إلى تفعيل خيار «تثبيت التطبيقات غير المعروفة» حتى يتمكن من تثبيت تطبيقاتك مباشرة.</string>
+    <string name="permission_allow">فتح الإعدادات</string>
+    <string name="cancel">إلغاء</string>
+</resources>
