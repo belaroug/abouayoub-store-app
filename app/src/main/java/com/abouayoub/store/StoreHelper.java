@@ -34,6 +34,8 @@ import java.util.concurrent.Executors;
 public class StoreHelper {
     public static final String APPS_JSON_URL =
             "https://raw.githubusercontent.com/belaroug/abouayoub-store/main/apps.json";
+    public static final String RELEASES_API_URL =
+            "https://api.github.com/repos/belaroug/abouayoub-store/releases";
 
     public static final int STATUS_NOT_INSTALLED = 0;
     public static final int STATUS_UPDATE_AVAILABLE = 1;
@@ -59,6 +61,11 @@ public class StoreHelper {
 
     public static void fetchApps(OnAppsLoadedListener listener) {
         EXECUTOR.execute(() -> {
+            List<AppItem> result = new ArrayList<>();
+            java.util.Set<String> knownApkUrls = new java.util.HashSet<>();
+            boolean loadedCatalog = false;
+            String lastError = null;
+
             HttpURLConnection conn = null;
             try {
                 String urlWithBust = APPS_JSON_URL + "?t=" + System.currentTimeMillis();
@@ -68,32 +75,134 @@ public class StoreHelper {
                     throw new IOException("HTTP " + code);
                 }
 
-                StringBuilder sb = new StringBuilder();
-                try (BufferedReader reader = new BufferedReader(
-                        new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
-                    String line;
-                    while ((line = reader.readLine()) != null) {
-                        sb.append(line);
+                String body = readUtf8(conn.getInputStream());
+                JSONArray array = new JSONArray(body);
+                for (int i = 0; i < array.length(); i++) {
+                    AppItem item = AppItem.fromJson(array.getJSONObject(i));
+                    result.add(item);
+                    if (item.apkUrl != null && !item.apkUrl.isEmpty()) {
+                        knownApkUrls.add(item.apkUrl.trim());
                     }
                 }
-
-                JSONArray array = new JSONArray(sb.toString());
-                List<AppItem> result = new ArrayList<>();
-                for (int i = 0; i < array.length(); i++) {
-                    JSONObject obj = array.getJSONObject(i);
-                    result.add(AppItem.fromJson(obj));
-                }
-
-                MAIN_HANDLER.post(() -> listener.onSuccess(result));
+                loadedCatalog = true;
             } catch (Exception e) {
-                String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
-                MAIN_HANDLER.post(() -> listener.onError(msg));
+                lastError = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
             } finally {
                 if (conn != null) {
                     conn.disconnect();
                 }
             }
+
+            // Also auto-discover any unlisted APK releases uploaded directly to GitHub Releases.
+            try {
+                List<AppItem> discovered = fetchUnlistedReleases(knownApkUrls);
+                result.addAll(discovered);
+            } catch (Exception e) {
+                if (!loadedCatalog && lastError == null) {
+                    lastError = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                }
+            }
+
+            if (loadedCatalog || !result.isEmpty()) {
+                MAIN_HANDLER.post(() -> listener.onSuccess(result));
+            } else {
+                String msg = lastError != null ? lastError : "تعذر جلب قائمة التطبيقات";
+                MAIN_HANDLER.post(() -> listener.onError(msg));
+            }
         });
+    }
+
+    private static List<AppItem> fetchUnlistedReleases(java.util.Set<String> knownApkUrls) throws Exception {
+        List<AppItem> extras = new ArrayList<>();
+        HttpURLConnection conn = null;
+        try {
+            URL url = new URL(RELEASES_API_URL);
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
+            conn.setReadTimeout(READ_TIMEOUT_MS);
+            conn.setRequestProperty("Accept", "application/vnd.github+json");
+            conn.setRequestProperty("User-Agent", "AbouAyoubStore/1.0.1");
+            conn.connect();
+
+            if (conn.getResponseCode() != HttpURLConnection.HTTP_OK) {
+                return extras;
+            }
+
+            JSONArray releases = new JSONArray(readUtf8(conn.getInputStream()));
+            for (int i = 0; i < releases.length(); i++) {
+                JSONObject rel = releases.getJSONObject(i);
+                if (rel.optBoolean("draft", false)) {
+                    continue;
+                }
+                JSONArray assets = rel.optJSONArray("assets");
+                if (assets == null) {
+                    continue;
+                }
+                for (int j = 0; j < assets.length(); j++) {
+                    JSONObject asset = assets.getJSONObject(j);
+                    String assetName = asset.optString("name", "");
+                    if (!assetName.toLowerCase(java.util.Locale.US).endsWith(".apk")) {
+                        continue;
+                    }
+                    String downloadUrl = asset.optString("browser_download_url", "").trim();
+                    if (downloadUrl.isEmpty() || knownApkUrls.contains(downloadUrl)) {
+                        break;
+                    }
+                    String tag = rel.optString("tag_name", "release_" + i);
+                    String title = rel.optString("name", "").trim();
+                    if (title.isEmpty()) {
+                        title = tag;
+                    }
+                    String body = rel.optString("body", "").trim();
+                    if (body.isEmpty()) {
+                        body = "تطبيق مضاف تلقائياً من إصدارات GitHub.";
+                    }
+                    long sizeBytes = asset.optLong("size", 0);
+                    String sizeLabel = formatBytes(sizeBytes);
+                    extras.add(new AppItem(
+                            "release_" + tag,
+                            title,
+                            "",
+                            tag,
+                            1,
+                            sizeLabel,
+                            "إصدار مباشر",
+                            body,
+                            "",
+                            downloadUrl
+                    ));
+                    knownApkUrls.add(downloadUrl);
+                    break;
+                }
+            }
+        } finally {
+            if (conn != null) {
+                conn.disconnect();
+            }
+        }
+        return extras;
+    }
+
+    private static String readUtf8(InputStream is) throws IOException {
+        StringBuilder sb = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                sb.append(line);
+            }
+        }
+        return sb.toString();
+    }
+
+    private static String formatBytes(long bytes) {
+        if (bytes <= 0) {
+            return "";
+        }
+        double mb = bytes / (1024.0 * 1024.0);
+        if (mb >= 1.0) {
+            return String.format(java.util.Locale.US, "%.1f MB", mb);
+        }
+        return String.format(java.util.Locale.US, "%.0f KB", Math.max(1.0, bytes / 1024.0));
     }
 
     public static int getAppStatus(Context context, AppItem app) {
