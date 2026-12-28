@@ -3,6 +3,10 @@
 تطبيق أندرويد مكتوب بلغة **Java** يقرأ قائمة التطبيقات من مستودع الفهرس:
 `https://raw.githubusercontent.com/belaroug/abouayoub-store/main/apps.json`
 
+## التحميل المباشر (APK)
+- [تحميل `abouayoub-store-v1.0.0.apk` مباشرة (5.4 MB)](https://github.com/belaroug/abouayoub-store-app/raw/main/releases/abouayoub-store-v1.0.0.apk)
+- [صفحة الملف على GitHub](https://github.com/belaroug/abouayoub-store-app/blob/main/releases/abouayoub-store-v1.0.0.apk)
+
 ## المزايا
 - واجهة عربية بالكامل (RTL) مع السحب للتحديث (`SwipeRefreshLayout`).
 - تحميل الأيقونات مباشرة من GitHub مع ذاكرة مؤقتة (`LruCache`).
@@ -10,6 +14,3 @@
 - تنزيل ملفات الـ APK مع شريط تقدم ونسبة مئوية وتتبّع تحويلات GitHub Releases.
 - التثبيت عبر `FileProvider` وطلب صلاحية تثبيت التطبيقات غير المعروفة عند الحاجة.
 - التوافق: Android 7.0 (`minSdk 24`) إلى Android 15 (`targetSdk 35`).
-
-## التحميل
-حمّل أحدث نسخة جاهزة للتثبيت (`abouayoub-store-v1.0.0.apk`) من قسم [Releases](https://github.com/belaroug/abouayoub-store-app/releases/latest).
