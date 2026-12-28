@@ -32,6 +32,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class StoreHelper {
+    public static final String APPS_JSON_API_URL =
+            "https://api.github.com/repos/belaroug/abouayoub-store/contents/apps.json?ref=main";
     public static final String APPS_JSON_URL =
             "https://raw.githubusercontent.com/belaroug/abouayoub-store/main/apps.json";
     public static final String RELEASES_API_URL =
@@ -63,39 +65,60 @@ public class StoreHelper {
         EXECUTOR.execute(() -> {
             List<AppItem> result = new ArrayList<>();
             java.util.Set<String> knownApkUrls = new java.util.HashSet<>();
+            java.util.Set<String> knownIds = new java.util.HashSet<>();
             boolean loadedCatalog = false;
             String lastError = null;
 
-            HttpURLConnection conn = null;
+            // Try GitHub API first so changes to apps.json appear immediately without 5-min CDN delay.
+            String body = null;
             try {
-                String urlWithBust = APPS_JSON_URL + "?t=" + System.currentTimeMillis();
-                conn = openConnectionWithRedirects(urlWithBust);
-                int code = conn.getResponseCode();
-                if (code != HttpURLConnection.HTTP_OK) {
-                    throw new IOException("HTTP " + code);
-                }
-
-                String body = readUtf8(conn.getInputStream());
-                JSONArray array = new JSONArray(body);
-                for (int i = 0; i < array.length(); i++) {
-                    AppItem item = AppItem.fromJson(array.getJSONObject(i));
-                    result.add(item);
-                    if (item.apkUrl != null && !item.apkUrl.isEmpty()) {
-                        knownApkUrls.add(item.apkUrl.trim());
-                    }
-                }
-                loadedCatalog = true;
+                body = fetchCatalogJsonFromApi();
             } catch (Exception e) {
                 lastError = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
-            } finally {
-                if (conn != null) {
-                    conn.disconnect();
+            }
+
+            // Fallback to raw.githubusercontent.com if API fails or is rate-limited.
+            if (body == null) {
+                HttpURLConnection conn = null;
+                try {
+                    String urlWithBust = APPS_JSON_URL + "?t=" + System.currentTimeMillis();
+                    conn = openConnectionWithRedirects(urlWithBust);
+                    int code = conn.getResponseCode();
+                    if (code != HttpURLConnection.HTTP_OK) {
+                        throw new IOException("HTTP " + code);
+                    }
+                    body = readUtf8(conn.getInputStream());
+                } catch (Exception e) {
+                    lastError = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                } finally {
+                    if (conn != null) {
+                        conn.disconnect();
+                    }
+                }
+            }
+
+            if (body != null) {
+                try {
+                    JSONArray array = new JSONArray(body);
+                    for (int i = 0; i < array.length(); i++) {
+                        AppItem item = AppItem.fromJson(array.getJSONObject(i));
+                        result.add(item);
+                        if (item.apkUrl != null && !item.apkUrl.isEmpty()) {
+                            knownApkUrls.add(item.apkUrl.trim());
+                        }
+                        if (item.id != null && !item.id.isEmpty()) {
+                            knownIds.add(item.id.trim());
+                        }
+                    }
+                    loadedCatalog = true;
+                } catch (Exception e) {
+                    lastError = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
                 }
             }
 
             // Also auto-discover any unlisted APK releases uploaded directly to GitHub Releases.
             try {
-                List<AppItem> discovered = fetchUnlistedReleases(knownApkUrls);
+                List<AppItem> discovered = fetchUnlistedReleases(knownApkUrls, knownIds);
                 result.addAll(discovered);
             } catch (Exception e) {
                 if (!loadedCatalog && lastError == null) {
@@ -112,16 +135,45 @@ public class StoreHelper {
         });
     }
 
-    private static List<AppItem> fetchUnlistedReleases(java.util.Set<String> knownApkUrls) throws Exception {
+    private static String fetchCatalogJsonFromApi() throws IOException {
+        HttpURLConnection conn = null;
+        try {
+            URL url = new URL(APPS_JSON_API_URL);
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
+            conn.setReadTimeout(READ_TIMEOUT_MS);
+            conn.setUseCaches(false);
+            conn.setRequestProperty("Accept", "application/vnd.github.raw+json");
+            conn.setRequestProperty("User-Agent", "AbouAyoubStore/1.0.2");
+            conn.connect();
+
+            int code = conn.getResponseCode();
+            if (code != HttpURLConnection.HTTP_OK) {
+                throw new IOException("HTTP " + code);
+            }
+            return readUtf8(conn.getInputStream());
+        } finally {
+            if (conn != null) {
+                conn.disconnect();
+            }
+        }
+    }
+
+    private static List<AppItem> fetchUnlistedReleases(
+            java.util.Set<String> knownApkUrls,
+            java.util.Set<String> knownIds
+    ) throws Exception {
         List<AppItem> extras = new ArrayList<>();
+        boolean hasStoreEntry = knownIds.contains("abouayoub_store");
         HttpURLConnection conn = null;
         try {
             URL url = new URL(RELEASES_API_URL);
             conn = (HttpURLConnection) url.openConnection();
             conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
             conn.setReadTimeout(READ_TIMEOUT_MS);
+            conn.setUseCaches(false);
             conn.setRequestProperty("Accept", "application/vnd.github+json");
-            conn.setRequestProperty("User-Agent", "AbouAyoubStore/1.0.1");
+            conn.setRequestProperty("User-Agent", "AbouAyoubStore/1.0.2");
             conn.connect();
 
             if (conn.getResponseCode() != HttpURLConnection.HTTP_OK) {
@@ -132,6 +184,10 @@ public class StoreHelper {
             for (int i = 0; i < releases.length(); i++) {
                 JSONObject rel = releases.getJSONObject(i);
                 if (rel.optBoolean("draft", false)) {
+                    continue;
+                }
+                String tag = rel.optString("tag_name", "release_" + i);
+                if (hasStoreEntry && tag.toLowerCase(java.util.Locale.US).startsWith("store-")) {
                     continue;
                 }
                 JSONArray assets = rel.optJSONArray("assets");
@@ -148,7 +204,6 @@ public class StoreHelper {
                     if (downloadUrl.isEmpty() || knownApkUrls.contains(downloadUrl)) {
                         break;
                     }
-                    String tag = rel.optString("tag_name", "release_" + i);
                     String title = rel.optString("name", "").trim();
                     if (title.isEmpty()) {
                         title = tag;

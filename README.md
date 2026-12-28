@@ -4,11 +4,12 @@
 `https://raw.githubusercontent.com/belaroug/abouayoub-store/main/apps.json`
 
 ## التحميل المباشر (APK)
-- [تحميل `abouayoub-store-v1.0.1.apk` مباشرة](https://github.com/belaroug/abouayoub-store-app/raw/main/releases/abouayoub-store-v1.0.1.apk)
-- [صفحة الملف على GitHub](https://github.com/belaroug/abouayoub-store-app/blob/main/releases/abouayoub-store-v1.0.1.apk)
+- [تحميل `abouayoub-store-v1.0.2.apk` مباشرة](https://github.com/belaroug/abouayoub-store-app/raw/main/releases/abouayoub-store-v1.0.2.apk)
+- [صفحة الملف على GitHub](https://github.com/belaroug/abouayoub-store-app/blob/main/releases/abouayoub-store-v1.0.2.apk)
 
 ## المزايا
-- قراءة `apps.json` مع اكتشاف تلقائي لأي إصدارات APK جديدة مضافة في GitHub Releases حتى قبل إضافتها للفهرس.
+- قراءة `apps.json` فورياً عبر GitHub API (بدون انتظار الكاش 5 دقائق) مع الرجوع تلقائياً إلى `raw.githubusercontent.com` عند الحاجة.
+- اكتشاف تلقائي لأي إصدارات APK جديدة مضافة في GitHub Releases حتى قبل إضافتها إلى `apps.json` (مع منع تكرار بطاقة المتجر).
 - واجهة عربية بالكامل (RTL) مع السحب للتحديث (`SwipeRefreshLayout`).
 - تحميل الأيقونات مباشرة من GitHub مع ذاكرة مؤقتة (`LruCache`).
 - عرض حالة كل تطبيق تلقائياً: **تثبيت** / **تحديث** / **فتح**.
