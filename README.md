@@ -4,8 +4,8 @@
 `https://raw.githubusercontent.com/belaroug/abouayoub-store/main/apps.json`
 
 ## التحميل المباشر (APK)
-- [تحميل `abouayoub-store-v1.0.2.apk` مباشرة](https://github.com/belaroug/abouayoub-store-app/raw/main/releases/abouayoub-store-v1.0.2.apk)
-- [صفحة الملف على GitHub](https://github.com/belaroug/abouayoub-store-app/blob/main/releases/abouayoub-store-v1.0.2.apk)
+- [تحميل `abouayoub-store-v1.0.3-release.apk` مباشرة (Release موقّع رسمياً)](https://github.com/belaroug/abouayoub-store-app/raw/main/releases/abouayoub-store-v1.0.3-release.apk)
+- [صفحة الملف على GitHub](https://github.com/belaroug/abouayoub-store-app/blob/main/releases/abouayoub-store-v1.0.3-release.apk)
 
 ## المزايا
 - قراءة `apps.json` فورياً عبر GitHub API (بدون انتظار الكاش 5 دقائق) مع الرجوع تلقائياً إلى `raw.githubusercontent.com` عند الحاجة.
