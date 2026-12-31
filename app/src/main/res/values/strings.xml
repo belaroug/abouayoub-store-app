@@ -2,7 +2,13 @@
 <resources>
     <string name="app_name">متجر أبو أيوب</string>
     <string name="store_title">متجر أبو أيوب للتطبيقات</string>
-    <string name="store_subtitle">التطبيقات الرسمية الموثوقة</string>
+    <string name="store_subtitle">تطبيقات رسمية موثوقة • تحديثات فورية</string>
+    <string name="search_hint">ابحث عن تطبيق أو تصنيف…</string>
+    <string name="stat_total">إجمالي التطبيقات</string>
+    <string name="stat_installed">مثبتة</string>
+    <string name="stat_updates">تحديثات</string>
+    <string name="stat_downloads">التحميلات</string>
+    <string name="sort_label">فرز</string>
     <string name="action_install">تثبيت</string>
     <string name="action_update">تحديث</string>
     <string name="action_open">فتح</string>
@@ -10,10 +16,18 @@
     <string name="download_started">بدأ تحميل %1$s…</string>
     <string name="download_failed">فشل التحميل: %1$s</string>
     <string name="connection_error">تعذر الاتصال بالمتجر: %1$s</string>
-    <string name="empty_store">لا توجد تطبيقات متاحة حالياً.</string>
+    <string name="empty_store">لا توجد تطبيقات مطابقة حالياً.</string>
     <string name="retry">إعادة المحاولة</string>
     <string name="open_failed">تعذر فتح التطبيق</string>
     <string name="app_icon_desc">أيقونة التطبيق</string>
+    <string name="status_updated_badge">✓ محدث</string>
+    <string name="status_update_badge">⬆ تحديث متاح</string>
+    <string name="status_available_badge">متاح</string>
+    <string name="status_installed_text">مثبت بأحدث نسخة على جهازك</string>
+    <string name="status_update_text">يوجد إصدار أحدث متاح للتثبيت</string>
+    <string name="status_available_text">متاح للتثبيت المباشر</string>
+    <string name="share">مشاركة</string>
+    <string name="close">إغلاق</string>
     <string name="permission_title">صلاحية تثبيت التطبيقات</string>
     <string name="permission_message">يحتاج متجر أبو أيوب إلى تفعيل خيار «تثبيت التطبيقات غير المعروفة» حتى يتمكن من تثبيت تطبيقاتك مباشرة.</string>
     <string name="permission_allow">فتح الإعدادات</string>
